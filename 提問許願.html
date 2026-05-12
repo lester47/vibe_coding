@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小學生 Vibe Coding：從零到發明家</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Nunito', 'Microsoft JhengHei', sans-serif; background-color: #f0fdfa; color: #1c1917; }
+        
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 500px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px; 
+            max-height: 400px; 
+        }
+        @media (min-width: 768px) { 
+            .chart-container { height: 350px; } 
+        }
+
+        .level-node { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .level-node.active { transform: scale(1.15); box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.5); border-color: #0ea5e9; background-color: #e0f2fe; }
+        
+        .toast {
+            visibility: hidden; min-width: 250px; background-color: #333; color: #fff;
+            text-align: center; border-radius: 8px; padding: 12px; position: fixed;
+            z-index: 50; left: 50%; bottom: 30px; transform: translateX(-50%);
+            opacity: 0; transition: opacity 0.3s, bottom 0.3s;
+        }
+        .toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+
+        .chat-bubble {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1rem;
+            border: 2px solid #bae6fd;
+        }
+        .chat-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 20px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #bae6fd transparent transparent transparent;
+            display: block;
+            width: 0;
+        }
+        .chat-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -7px;
+            left: 21px;
+            border-width: 8px 8px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            display: block;
+            width: 0;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col selection:bg-sky-200">
+
+    <!-- Chosen Palette: Playful & Friendly. Background: Mint Cream (#f0fdfa), Accents: Sky Blue (#0ea5e9) for tech/magic, Amber (#f59e0b) for highlights/warnings, Rose (#f43f5e) for fun details. -->
+    
+    <!-- Application Structure Plan: The SPA is designed as a "Game Level / Magic Spellbook" interface to resonate with the elementary school theme. The layout uses a 2-column grid on desktop (Stack on mobile). The left side features a vertical timeline/level selector and a dynamic Radar Chart (growing abilities). The right side acts as the "Spellbook Detail Panel", dynamically updating to show the selected stage's technique, exact prompt (with copy-to-clipboard), and prerequisites. A persistent bottom banner highlights the "Teacher's Memo". This structure gamifies the learning process, making the 5 stages feel like an adventure. -->
+    
+    <!-- Visualization & Content Choices: 1. Level Timeline -> Clickable DOM elements -> Engages users to manually explore the linear progression. 2. Ability Radar (Chart.js) -> Visualizes how different skills (Logic, Hardware, Communication) grow at each stage -> Demonstrates the holistic educational value of Vibe Coding beyond just "typing code". 3. Interactive Prompt Bubble -> Chat-like UI with Copy button -> Makes the core asset (the prompts) immediately usable and highlights the "AI as Doraemon" conversational aspect. -> Confirming NO SVG/Mermaid used. -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="bg-white shadow-sm border-b border-teal-100 py-6 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-sky-100 rounded-full flex items-center justify-center text-2xl border-2 border-sky-300 shadow-inner">
+                    🪄
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black text-slate-800 tracking-tight">從零到發明家 <span class="text-sky-500">Vibe Coding</span></h1>
+                    <p class="text-sm font-bold text-teal-600">👦👧 小學生專屬提問指南</p>
+                </div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2 rounded-xl text-sm font-medium shadow-sm max-w-xs text-center">
+                AI 就像擁有超能力的萬能哆啦A夢！<br>不需要死背咒語，只要學會「精準許願」。
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-8">
+        
+        <div class="mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <h2 class="text-lg font-bold text-slate-700 mb-2">🎈 關於這份魔法指南</h2>
+            <p class="text-slate-600">這是一個互動式的學習地圖。點擊左側的「冒險關卡」，你可以看到在發明展專題的每個階段中，應該如何運用不同的「許願技巧」與 AI 溝通。右側的雷達圖會顯示你在該關卡中獲得的超能力數值！</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-5 space-y-8">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <span>🗺️</span> 冒險關卡選擇
+                    </h3>
+                    
+                    <div class="relative">
+                        <div class="absolute left-6 top-8 bottom-8 w-1 bg-sky-100 rounded-full z-0"></div>
+                        
+                        <div class="space-y-6 relative z-10" id="levelContainer">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-center font-bold text-slate-700 mb-2">⭐ 你的發明家超能力</h3>
+                    <div class="chart-container">
+                        <canvas id="abilityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7">
+                <div class="bg-white rounded-3xl shadow-lg border border-sky-100 p-6 md:p-10 sticky top-32 min-h-[600px] flex flex-col">
+                    
+                    <div class="flex items-center gap-4 mb-6 pb-6 border-b border-slate-100">
+                        <div id="detailIcon" class="w-16 h-16 bg-sky-100 text-3xl rounded-2xl flex items-center justify-center border-2 border-sky-200 shadow-sm"></div>
+                        <div>
+                            <h2 id="detailTitle" class="text-2xl font-black text-slate-800"></h2>
+                            <p id="detailSubtitle" class="text-sky-600 font-bold mt-1"></p>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <h4 class="inline-block bg-amber-100 text-amber-800 px-3 py-1 rounded-lg text-sm font-bold tracking-wide mb-3">
+                            🎯 許願法解析
+                        </h4>
+                        <p id="detailTechniqueDesc" class="text-slate-700 leading-relaxed text-lg bg-slate-50 p-4 rounded-xl border border-slate-100"></p>
+                    </div>
+
+                    <div class="mb-8 flex-grow">
+                        <div class="flex justify-between items-end mb-3">
+                            <h4 class="inline-block bg-sky-100 text-sky-800 px-3 py-1 rounded-lg text-sm font-bold tracking-wide">
+                                💬 具體問句範例 (對 AI 說)
+                            </h4>
+                            <button id="copyBtn" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-sky-600 transition-colors font-bold shadow-sm flex items-center gap-1">
+                                <span>📋</span> 複製咒語
+                            </button>
+                        </div>
+                        <div class="chat-bubble p-5 shadow-sm">
+                            <p id="detailPrompt" class="text-slate-800 text-lg font-medium leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-teal-50 border border-teal-100 rounded-2xl p-5">
+                        <h4 class="flex items-center gap-2 text-teal-800 font-bold mb-3">
+                            <span>🎒</span> 裝備包：你需要先具備的知識
+                        </h4>
+                        <ul id="detailPrereqs" class="space-y-2 text-teal-900 list-disc pl-5">
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div class="bg-slate-800 text-slate-100 py-8 border-t-4 border-amber-400 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center gap-6">
+            <div class="text-5xl">👨‍🏫</div>
+            <div>
+                <h3 class="text-xl font-bold text-amber-400 mb-2">給指導老師的備忘錄 (Prompt Coach)</h3>
+                <p class="text-slate-300 leading-relaxed">
+                    當小學生在操作時，老師的職責不再是「幫他們抓 Bug」，而是擔任 <strong class="text-white">「提示詞教練」</strong>。
+                    當學生問你：「老師，燈不亮怎麼辦？」，你應該回答：<br>
+                    <span class="inline-block mt-2 bg-slate-700 px-4 py-2 rounded-lg border border-slate-600 text-sky-300 font-medium">
+                        「你去問 AI，告訴它你剛才按了什麼、螢幕現在顯示什麼字，看看它怎麼說？」
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">✅ 咒語已複製到剪貼簿！</div>
+
+    <script>
+        const stagesData = [
+            {
+                id: 1,
+                icon: "💡",
+                title: "第一階段：讓燈亮起來",
+                subtitle: "(基礎建構)",
+                technique: "【角色設定法】",
+                techniqueDesc: "一開始就告訴 AI 自己的年紀和手邊的道具，要求 AI 用最白話、帶有步驟的方式回答，拒絕看長篇大論的技術文件。",
+                prompt: "我是小學生，我手邊有一塊 ESP32 開發板和一條傳輸線。請教我怎麼讓它上面的燈一閃一閃的？請用最簡單的話，分成 1、2、3 步教我，不要講太難的專有名詞喔！",
+                prereqs: [
+                    "會用電腦鍵盤打字。",
+                    "知道怎麼把 USB 線插到電腦上。",
+                    "知道要在電腦上打開 Arduino IDE 軟體。"
+                ],
+                abilities: [20, 10, 10, 30, 10] // 硬體操作, 邏輯思考, 系統架構, 溝通表達, 問題解決
+            },
+            {
+                id: 2,
+                icon: "🛡️",
+                title: "第二階段：裝上酷炫裝備",
+                subtitle: "(硬體擴充)",
+                technique: "【防呆確認法】",
+                techniqueDesc: "小學生最怕燒壞東西。在接線前，先讓 AI 成為「安全顧問」，把手邊的材料清單丟給 AI，請它告訴你線要插哪個洞。",
+                prompt: "我現在有一條彩色燈條 (WS2812)，還有 YESIO 擴展板。我怕燒壞板子，請告訴我這三根線（紅色、黑色、黃色）要分別插在哪個洞裡？接好後，給我一個讓整條燈變紅色的簡單程式。",
+                prereqs: [
+                    "認得基本的顏色標示與腳位數字（如 G15、5V、GND）。",
+                    "知道電有分正負極，接錯會壞掉的基礎常識。",
+                    "知道怎麼在 Arduino 裡「安裝函式庫」。"
+                ],
+                abilities: [60, 20, 20, 40, 30]
+            },
+            {
+                id: 3,
+                icon: "🎮",
+                title: "第三階段：設計我的遊戲",
+                subtitle: "(邏輯與體驗)",
+                technique: "【遊戲規則法】",
+                techniqueDesc: "忘掉「防彈跳」或「迴圈」這些詞！直接跟 AI 講「遊戲規則」。遇到問題時（例如一起按會壞掉），直接用人類的邏輯問 AI 該怎麼辦。",
+                prompt: "我要做一個賽跑遊戲！紅按鈕是紅隊，綠按鈕是綠隊。按一下前進一格，看誰先跑到最後。但是如果兩個人太激動『同時按下去』，遊戲可能會壞掉，你可以幫我想個辦法解決，然後修改程式嗎？",
+                prereqs: [
+                    "知道按鈕按下去會導電的簡單概念。",
+                    "具備基本的遊戲邏輯觀念（起點、終點、前進、犯規）。",
+                    "遇到程式不動時，會看螢幕上的「錯誤紅字」或「序列埠印出的字」去問 AI。"
+                ],
+                abilities: [60, 80, 40, 50, 70]
+            },
+            {
+                id: 4,
+                icon: "📡",
+                title: "第四階段：變身網路轉播台",
+                subtitle: "(物聯網架構)",
+                technique: "【生活比喻法】",
+                techniqueDesc: "將抽象的網路傳輸，轉換為小學生熟悉的日常情境（如：傳 LINE、寄信）。要求 AI 把複雜的數據變成「看得懂的格式」。",
+                prompt: "我想要讓這場賽跑在網路上也能看到！你可以幫我把紅隊和綠隊的分數（例如 2 分和 19 分）打包在一起，像『傳 LINE 一樣』傳到網路上嗎？這樣我的網頁才收得到分數。",
+                prereqs: [
+                    "知道 Wi-Fi 是什麼，並且知道家裡或學校的 Wi-Fi 名稱與密碼。",
+                    "理解「格式」的概念（就像寫信要固定填收件人一樣，知道為什麼要把 2 變成 02）。"
+                ],
+                abilities: [70, 80, 90, 60, 80]
+            },
+            {
+                id: 5,
+                icon: "👑",
+                title: "第五階段：成為小老師",
+                subtitle: "(收斂與分享)",
+                technique: "【故事轉譯法】",
+                techniqueDesc: "發明展需要上台報告。小學生可以請 AI 將艱澀的技術名詞，轉化為他們平時看的卡通或生活經驗，幫助他們寫出吸引人的講稿。",
+                prompt: "我要去參加發明展了，可是評審問我 MQTT 是什麼的時候我不知道怎麼解釋。你可以用『訂閱 YouTuber 頻道』的故事，幫我寫一段 1 分鐘的自我介紹與專題介紹演講稿嗎？",
+                prereqs: [
+                    "清楚知道自己發明了什麼東西、解決了什麼問題。",
+                    "具備上台表達的勇氣與基本的識字/朗讀能力。"
+                ],
+                abilities: [70, 85, 90, 100, 90]
+            }
+        ];
+
+        let radarChart;
+        let currentStageId = 1;
+
+        // Initialize UI
+        function init() {
+            renderLevelSelector();
+            initChart();
+            selectStage(1);
+
+            document.getElementById('copyBtn').addEventListener('click', copyToClipboard);
+        }
+
+        // Render the left timeline navigation
+        function renderLevelSelector() {
+            const container = document.getElementById('levelContainer');
+            container.innerHTML = '';
+
+            stagesData.forEach((stage, index) => {
+                const node = document.createElement('div');
+                node.className = `level-node flex items-center gap-4 p-3 rounded-2xl cursor-pointer border-2 border-transparent bg-white shadow-sm hover:bg-slate-50 relative z-10`;
+                node.id = `node-${stage.id}`;
+                node.onclick = () => selectStage(stage.id);
+
+                node.innerHTML = `
+                    <div class="w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0 z-10 node-icon-bg">
+                        ${stage.id}
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 leading-tight">${stage.title}</h4>
+                        <span class="text-xs font-bold text-sky-500">${stage.technique}</span>
+                    </div>
+                `;
+                container.appendChild(node);
+            });
+        }
+
+        // Handle Stage Selection
+        function selectStage(id) {
+            currentStageId = id;
+            const stage = stagesData.find(s => s.id === id);
+
+            // Update Active Classes
+            document.querySelectorAll('.level-node').forEach(el => {
+                el.classList.remove('active');
+                const iconBg = el.querySelector('.node-icon-bg');
+                iconBg.classList.remove('bg-sky-500', 'text-white', 'border-sky-600');
+                iconBg.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
+            });
+
+            const activeNode = document.getElementById(`node-${id}`);
+            activeNode.classList.add('active');
+            const activeIconBg = activeNode.querySelector('.node-icon-bg');
+            activeIconBg.classList.remove('bg-slate-100', 'text-slate-600', 'border-slate-200');
+            activeIconBg.classList.add('bg-sky-500', 'text-white', 'border-sky-600');
+
+            // Update Right Panel Content
+            document.getElementById('detailIcon').innerText = stage.icon;
+            document.getElementById('detailTitle').innerText = stage.title;
+            document.getElementById('detailSubtitle').innerText = stage.subtitle;
+            document.getElementById('detailTechniqueDesc').innerHTML = `<strong class="text-amber-600">${stage.technique}</strong> ${stage.techniqueDesc}`;
+            document.getElementById('detailPrompt').innerText = stage.prompt;
+            
+            const prereqsContainer = document.getElementById('detailPrereqs');
+            prereqsContainer.innerHTML = '';
+            stage.prereqs.forEach(req => {
+                const li = document.createElement('li');
+                li.innerText = req;
+                prereqsContainer.appendChild(li);
+            });
+
+            // Update Chart
+            updateChartData(stage.abilities, stage.title);
+        }
+
+        // Initialize Chart.js Radar
+        function initChart() {
+            const ctx = document.getElementById('abilityChart').getContext('2d');
+            radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['硬體操作', '邏輯思考', '系統架構', '溝通表達', '問題解決'],
+                    datasets: [{
+                        label: '能力值',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                        borderColor: 'rgb(14, 165, 233)',
+                        pointBackgroundColor: 'rgb(245, 158, 11)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(245, 158, 11)',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0, 0, 0, 0.05)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            pointLabels: {
+                                font: { size: 13, family: 'Nunito, sans-serif', weight: 'bold' },
+                                color: '#475569'
+                            },
+                            ticks: { display: false, min: 0, max: 100, stepSize: 20 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleFont: { size: 14 },
+                            bodyFont: { size: 14, weight: 'bold' },
+                            padding: 10
+                        }
+                    },
+                    animation: { duration: 600, easing: 'easeOutBounce' }
+                }
+            });
+        }
+
+        // Update Chart Data
+        function updateChartData(newData, labelName) {
+            radarChart.data.datasets[0].data = newData;
+            radarChart.data.datasets[0].label = labelName;
+            radarChart.update();
+        }
+
+        // Copy to Clipboard logic
+        function copyToClipboard() {
+            const promptText = document.getElementById('detailPrompt').innerText;
+            
+            // Fallback for document.execCommand if clipboard API is not available/allowed
+            const textArea = document.createElement("textarea");
+            textArea.value = promptText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast();
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.className = "toast show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        // Run Init
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
